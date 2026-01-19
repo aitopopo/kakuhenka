@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ドイツ語格変化クイズ（訳付き）</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .quiz-container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+        }
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+        .question-box {
+            margin-bottom: 25px;
+            font-size: 18px;
+            line-height: 1.6;
+        }
+        .german-text {
+            font-weight: bold;
+            color: #0056b3;
+            display: block;
+            margin-top: 10px;
+            font-size: 22px;
+        }
+        /* 日本語訳のスタイル */
+        .translation-text {
+            display: block;
+            margin-top: 8px;
+            font-size: 16px;
+            color: #666;
+            font-weight: normal;
+        }
+        .options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px;
+            font-size: 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        button:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+        }
+        .result-message {
+            margin-top: 20px;
+            font-weight: bold;
+            min-height: 24px;
+        }
+        .correct { color: #27ae60; }
+        .incorrect { color: #c0392b; }
+        
+        .progress {
+            margin-top: 20px;
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+        #restart-btn {
+            background-color: #27ae60;
+            margin-top: 20px;
+            display: none;
+            width: 100%;
+        }
+        #restart-btn:hover {
+            background-color: #219150;
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <h1>ドイツ語 格変化クイズ</h1>
+    <div id="quiz-content">
+        <div class="question-box">
+            <span id="question-desc">適切な形を選んでください。</span>
+            <span id="question-text" class="german-text"></span>
+            <span id="question-translation" class="translation-text"></span>
+        </div>
+        <div id="options-container" class="options">
+            </div>
+        <div id="result" class="result-message"></div>
+    </div>
+    <div id="final-score" style="display:none;">
+        <h2>結果発表</h2>
+        <p id="score-text"></p>
+    </div>
+    <button id="restart-btn" onclick="initQuiz()">もう一度挑戦する</button>
+    <div class="progress">問 <span id="current-q">0</span> / <span id="total-q">10</span></div>
+</div>
+
+<script>
+    // --- 問題データ (translationを追加) ---
+    const allQuestions = [
+        // --- 定冠詞 ---
+        { text: "Das ist ___ Mann. (定冠詞・男性1格)", translation: "これは（その）男性です。", options: ["der", "die", "das", "den"], answer: 0 },
+        { text: "Ich sehe ___ Mann. (定冠詞・男性4格)", translation: "私はその男性を見ます。", options: ["der", "die", "das", "den"], answer: 3 },
+        { text: "Ich helfe ___ Mann. (定冠詞・男性3格)", translation: "私はその男性を助けます。", options: ["dem", "den", "der", "des"], answer: 0 },
+        { text: "Das ist das Auto ___ Mannes. (定冠詞・男性2格)", translation: "これはその男性の車です。", options: ["des", "dem", "der", "den"], answer: 0 },
+        { text: "Wo ist ___ Frau? (定冠詞・女性1格)", translation: "その女性はどこですか？", options: ["die", "der", "das", "eine"], answer: 0 },
+        { text: "Ich danke ___ Frau. (定冠詞・女性3格)", translation: "私はその女性に感謝します。", options: ["die", "der", "den", "dem"], answer: 1 },
+        { text: "Das ist ___ Kind. (定冠詞・中性1格)", translation: "これは（その）子供です。", options: ["das", "der", "die", "den"], answer: 0 },
+        { text: "Wir spielen mit ___ Kind. (定冠詞・中性3格)", translation: "私たちはその子供と遊びます。", options: ["dem", "den", "das", "des"], answer: 0 },
+        { text: "Hier sind ___ Bücher. (定冠詞・複数1格)", translation: "ここに（その）本があります。", options: ["die", "der", "den", "das"], answer: 0 },
+        { text: "Ich gebe ___ Kindern Schokolade. (定冠詞・複数3格)", translation: "私は子供たちにチョコをあげます。", options: ["den", "die", "der", "dem"], answer: 0 },
+
+        // --- 不定冠詞 ---
+        { text: "Das ist ___ Apfel. (不定冠詞・男性1格)", translation: "これはリンゴです。", options: ["ein", "eine", "einen", "einem"], answer: 0 },
+        { text: "Ich esse ___ Apfel. (不定冠詞・男性4格)", translation: "私はリンゴを食べます。", options: ["einen", "ein", "einem", "einer"], answer: 0 },
+        { text: "Sie hat ___ Katze. (不定冠詞・女性4格)", translation: "彼女は猫を飼っています。", options: ["eine", "ein", "einer", "einen"], answer: 0 },
+        { text: "Wir wohnen in ___ Haus. (不定冠詞・中性3格)", translation: "私たちはある家に住んでいます。", options: ["einem", "einen", "ein", "einer"], answer: 0 },
+        { text: "Das ist das Buch ___ Kindes. (不定冠詞・中性2格)", translation: "これはある子供の本です。", options: ["eines", "einem", "einer", "ein"], answer: 0 },
+
+        // --- 形容詞・弱変化 (定冠詞 + 形容詞) ---
+        { text: "Der ___ Mann ist hier. (弱変化・男性1格)", translation: "その善良な男性はここにいます。", options: ["gute", "guter", "guten", "gutes"], answer: 0 },
+        { text: "Ich kenne den ___ Mann. (弱変化・男性4格)", translation: "私はその善良な男性を知っています。", options: ["guten", "gute", "guter", "gutes"], answer: 0 },
+        { text: "Mit dem ___ Mann. (弱変化・男性3格)", translation: "その善良な男性と一緒に。", options: ["guten", "gute", "gutem", "guter"], answer: 0 },
+        { text: "Die ___ Frau singt. (弱変化・女性1格)", translation: "その美しい女性が歌います。", options: ["schöne", "schöner", "schönen", "schönes"], answer: 0 },
+        { text: "Das ___ Kind spielt. (弱変化・中性1格)", translation: "その小さな子供が遊んでいます。", options: ["kleine", "kleiner", "kleinen", "kleines"], answer: 0 },
+        { text: "Ich sehe das ___ Kind. (弱変化・中性4格)", translation: "私はその小さな子供を見ます。", options: ["kleine", "kleinen", "kleiner", "kleines"], answer: 0 },
+        { text: "Die ___ Blumen sind rot. (弱変化・複数1格)", translation: "その小さな花々は赤いです。", options: ["kleinen", "kleine", "kleiner", "kleines"], answer: 0 },
+        { text: "Ich mag die ___ Autos. (弱変化・複数4格)", translation: "私はその速い車が好きです。", options: ["schnellen", "schnelle", "schneller", "schnelles"], answer: 0 },
+        
+        // --- 形容詞・混合変化 (不定冠詞 + 形容詞) ---
+        { text: "Das ist ein ___ Tag. (混合変化・男性1格)", translation: "今日は美しい日です。", options: ["schöner", "schöne", "schönen", "schönes"], answer: 0 },
+        { text: "Ich habe einen ___ Tisch. (混合変化・男性4格)", translation: "私は新しい机を持っています。", options: ["neuen", "neue", "neuer", "neues"], answer: 0 },
+        { text: "Sie ist eine ___ Lehrerin. (混合変化・女性1格)", translation: "彼女は良い先生です。", options: ["gute", "guter", "guten", "gutes"], answer: 0 },
+        { text: "Das ist ein ___ Haus. (混合変化・中性1格)", translation: "これは古い家です。", options: ["altes", "alte", "alten", "alter"], answer: 0 },
+        { text: "Kein ___ Kind war da. (混合変化・中性1格)", translation: "小さな子供は一人もいませんでした。", options: ["kleines", "kleine", "kleinen", "kleiner"], answer: 0 },
+
+        // --- 形容詞・強変化 (無冠詞 + 形容詞) ---
+        { text: "___ Wein schmeckt gut. (強変化・男性1格)", translation: "美味しいワインは味が良い。", options: ["Guter", "Gute", "Guten", "Gutes"], answer: 0 },
+        { text: "Er trinkt ___ Kaffee. (強変化・男性4格)", translation: "彼はブラックコーヒーを飲みます。", options: ["schwarzen", "schwarze", "schwarzer", "schwarzes"], answer: 0 },
+        { text: "Wir trinken ___ Wasser. (強変化・中性4格)", translation: "私たちは冷たい水を飲みます。", options: ["kaltes", "kalte", "kalten", "kalter"], answer: 0 },
+        { text: "Mit ___ Lust. (強変化・女性3格)", translation: "大きな喜びとともに。", options: ["großer", "große", "großen", "großes"], answer: 0 },
+        { text: "Hier sind ___ Leute. (強変化・複数1格)", translation: "ここに多くの人々がいます。", options: ["viele", "vieler", "vielen", "vieles"], answer: 0 },
+        { text: "Der Geruch ___ Brotes. (強変化・中性2格)", translation: "焼きたてのパンの香り。", options: ["frischen", "frisches", "frischer", "frische"], answer: 0 }
+    ];
+
+    const MAX_QUESTIONS = 10;
+    let currentQuizQuestions = [];
+    let currentQuestionIndex = 0;
+    let score = 0;
+
+    const questionTextEl = document.getElementById("question-text");
+    const questionTranslationEl = document.getElementById("question-translation"); // 追加
+    const optionsContainer = document.getElementById("options-container");
+    const resultEl = document.getElementById("result");
+    const currentQEl = document.getElementById("current-q");
+    const totalQEl = document.getElementById("total-q");
+    const quizContent = document.getElementById("quiz-content");
+    const finalScoreDiv = document.getElementById("final-score");
+    const scoreTextEl = document.getElementById("score-text");
+    const restartBtn = document.getElementById("restart-btn");
+
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    function initQuiz() {
+        const shuffled = shuffleArray([...allQuestions]);
+        currentQuizQuestions = shuffled.slice(0, MAX_QUESTIONS);
+        
+        currentQuestionIndex = 0;
+        score = 0;
+        quizContent.style.display = "block";
+        finalScoreDiv.style.display = "none";
+        restartBtn.style.display = "none";
+        totalQEl.textContent = MAX_QUESTIONS;
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        const currentQuestion = currentQuizQuestions[currentQuestionIndex];
+        questionTextEl.textContent = currentQuestion.text;
+        questionTranslationEl.textContent = currentQuestion.translation; // 日本語訳を設定
+        currentQEl.textContent = currentQuestionIndex + 1;
+        resultEl.textContent = "";
+        resultEl.className = "result-message";
+
+        optionsContainer.innerHTML = "";
+        
+        currentQuestion.options.forEach((option, index) => {
+            const btn = document.createElement("button");
+            btn.textContent = option;
+            btn.onclick = () => checkAnswer(index);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedIndex) {
+        const currentQuestion = currentQuizQuestions[currentQuestionIndex];
+        const buttons = optionsContainer.querySelectorAll("button");
+        
+        buttons.forEach(btn => btn.disabled = true);
+
+        if (selectedIndex === currentQuestion.answer) {
+            score++;
+            resultEl.textContent = "正解！ Richtig!";
+            resultEl.classList.add("correct");
+            buttons[selectedIndex].style.backgroundColor = "#27ae60";
+        } else {
+            resultEl.textContent = `不正解... 正解は ${currentQuestion.options[currentQuestion.answer]}`;
+            resultEl.classList.add("incorrect");
+            buttons[selectedIndex].style.backgroundColor = "#c0392b";
+            buttons[currentQuestion.answer].style.backgroundColor = "#27ae60";
+        }
+
+        setTimeout(() => {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < MAX_QUESTIONS) {
+                loadQuestion();
+            } else {
+                showFinalScore();
+            }
+        }, 1500);
+    }
+
+    function showFinalScore() {
+        quizContent.style.display = "none";
+        finalScoreDiv.style.display = "block";
+        scoreTextEl.textContent = `あなたのスコア: ${score} / ${MAX_QUESTIONS}`;
+        restartBtn.style.display = "block";
+    }
+
+    initQuiz();
+</script>
+
+</body>
+</html>
